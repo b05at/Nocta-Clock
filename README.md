@@ -1,0 +1,41 @@
+# Nocta
+
+Schlichte Vollbild-Uhr im Stil des Amazon Echo Show – gebaut für den **Echo Show 5 mit LineageOS 18** (Android 11, 960 × 480), läuft aber auf jedem Android ab 8.0.
+
+Keine Sprachsteuerung, kein Bildschirmschoner, keine Extras – nur die Uhr.
+
+## Funktionen
+
+- **Zifferblätter:** Echo (mit langsam wanderndem Farbverlauf), Digital groß, Digital dünn, Analog, Nacht
+- **Farben ohne Rot/Grün:** Eisblau, Weiß, Türkis, Bernstein, Lavendel
+- 24 h / 12 h, Sekunden und Datum ein-/ausblendbar
+- **Burn-in-Schutz**
+  - Pixel-Verschiebung jede Minute (kreisförmig, wenige Pixel)
+  - Uhr wandert alle 5/10/15/30 Minuten langsam an eine neue Stelle
+  - schwarzer Hintergrund, nichts bleibt fix stehen
+  - optional automatischer Zifferblatt-Wechsel (stündlich/täglich)
+- **Zeitplan:** beliebig viele Zeitfenster mit Wochentagen (auch über Mitternacht).
+  Zum Start schaltet Nocta das Display ein und zeigt die Uhr, am Ende schaltet es das Display aus.
+- **Nachts dimmen:** eigene Helligkeit für einen Zeitraum
+- **Updates direkt in der App** über GitHub-Releases
+
+## Installation
+
+1. Neueste `Nocta-x.apk` unter [Releases](https://github.com/b05at/nocta-clock/releases) laden und installieren
+2. Nocta öffnen → **lange auf die Uhr drücken** → Einstellungen
+3. Unter *Zeitplan* einmalig:
+   - **Geräteadministrator aktivieren** – damit wird das Display am Ende sofort ausgeschaltet
+   - **Über anderen Apps einblenden erlauben** – damit startet die Uhr zuverlässig von selbst
+4. Mit *Test: Uhr in 1 Minute starten* prüfen: Display ausschalten, nach einer Minute muss die Uhr erscheinen
+
+Per ADB geht Schritt 3 auch so:
+
+```
+adb shell appops set at.b05.nocta SYSTEM_ALERT_WINDOW allow
+adb shell dpm set-active-admin at.b05.nocta/.AdminReceiver
+```
+
+## Bauen
+
+GitHub Actions baut bei jedem Push auf `main` automatisch eine signierte APK und legt ein Release an.
+Signiert wird mit dem Schlüssel in `keystore/` (oder optional über die Secrets `NOCTA_KEYSTORE_*`).
