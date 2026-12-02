@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -174,7 +175,7 @@ private fun DigitalFace(
                 color = color,
                 fontSize = big,
                 fontWeight = weight,
-                fontFeatureSettings = "tnum",
+                style = TextStyle(fontFeatureSettings = "tnum"),
                 lineHeight = big,
                 modifier = Modifier.alignByBaseline(),
             )
@@ -184,7 +185,7 @@ private fun DigitalFace(
                     color = color.copy(alpha = color.alpha * 0.7f),
                     fontSize = small,
                     fontWeight = weight,
-                    fontFeatureSettings = "tnum",
+                    style = TextStyle(fontFeatureSettings = "tnum"),
                     modifier = Modifier.alignByBaseline(),
                 )
             }
