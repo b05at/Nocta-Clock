@@ -38,6 +38,12 @@
             android:label="Nocta Einstellungen"
             android:theme="@style/Theme.Nocta.Settings" />
 
+        <activity
+            android:name=".EditorActivity"
+            android:exported="false"
+            android:label="Nocta Editor"
+            android:theme="@style/Theme.Nocta.Settings" />
+
         <receiver
             android:name=".AlarmReceiver"
             android:exported="true">

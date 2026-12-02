@@ -57,6 +57,39 @@ enum class Rotation(val label: String) {
     DAILY("Täglich"),
 }
 
+enum class Tri(val label: String) {
+    STYLE("Stil"), ON("Ja"), OFF("Nein");
+
+    fun or(def: Boolean): Boolean = when (this) { STYLE -> def; ON -> true; OFF -> false }
+}
+
+enum class FontChoice(val label: String) {
+    STYLE("Stil"), SANS("Sans"), CONDENSED("Schmal"), SERIF("Serif"), MONO("Mono"),
+}
+
+enum class AlignChoice(val label: String) {
+    STYLE("Stil"), LEFT("Links"), CENTER("Mitte"), RIGHT("Rechts"),
+}
+
+enum class ColonMode(val label: String) {
+    STYLE("Stil"), NORMAL("Normal"), DIM("Gedimmt"), BLINK("Blinkend"),
+}
+
+/** Feineinstellungen für ein Zifferblatt (Editor). Standardwerte = unverändert. */
+data class FaceTweak(
+    val sizePct: Int = 100,
+    val weight: Int = 0,              // 0 = Stil, sonst 100…900
+    val font: FontChoice = FontChoice.STYLE,
+    val spacing: Int = 0,             // Zeichenabstand in 1/100 em (zusätzlich)
+    val align: AlignChoice = AlignChoice.STYLE,
+    val colon: ColonMode = ColonMode.STYLE,
+    val minutePct: Int = 0,           // 0 = Stil, sonst Helligkeit der Minuten in %
+    val datePct: Int = 100,
+    val dateUpper: Tri = Tri.STYLE,
+    val outline: Tri = Tri.STYLE,
+    val leadingZero: Tri = Tri.STYLE,
+)
+
 /**
  * Zeitfenster, in dem die Uhr angezeigt wird.
  * days: Bit 0 = Montag … Bit 6 = Sonntag. start/end in Minuten ab Mitternacht.
@@ -74,6 +107,7 @@ data class NoctaSettings(
     val showDate: Boolean = true,
     val rotation: Rotation = Rotation.OFF,
     val colorMode: ColorMode = ColorMode.FIXED,
+    val tweaks: Map<Face, FaceTweak> = emptyMap(),
     // Burn-in-Schutz
     val pixelShift: Boolean = true,
     val driftMinutes: Int = 10,
@@ -114,6 +148,7 @@ object Prefs {
             showDate = p.getBoolean("showDate", d.showDate),
             rotation = enumOr(p.getString("rotation", null), d.rotation),
             colorMode = enumOr(p.getString("colorMode", null), d.colorMode),
+            tweaks = p.getString("tweaks", null)?.let { parseTweaks(it) } ?: emptyMap(),
             pixelShift = p.getBoolean("pixelShift", d.pixelShift),
             driftMinutes = p.getInt("driftMinutes", d.driftMinutes),
             scheduleEnabled = p.getBoolean("scheduleEnabled", d.scheduleEnabled),
@@ -124,6 +159,44 @@ object Prefs {
             dimEnd = p.getInt("dimEnd", d.dimEnd),
             dimLevel = p.getFloat("dimLevel", d.dimLevel),
         )
+    }
+
+    private fun parseTweaks(raw: String): Map<Face, FaceTweak> = runCatching {
+        val root = JSONObject(raw)
+        val out = mutableMapOf<Face, FaceTweak>()
+        val d = FaceTweak()
+        for (key in root.keys()) {
+            val face = runCatching { enumValueOf<Face>(key) }.getOrNull() ?: continue
+            val o = root.getJSONObject(key)
+            out[face] = FaceTweak(
+                sizePct = o.optInt("size", d.sizePct),
+                weight = o.optInt("weight", d.weight),
+                font = enumOr(o.optString("font", ""), d.font),
+                spacing = o.optInt("spacing", d.spacing),
+                align = enumOr(o.optString("align", ""), d.align),
+                colon = enumOr(o.optString("colon", ""), d.colon),
+                minutePct = o.optInt("minute", d.minutePct),
+                datePct = o.optInt("date", d.datePct),
+                dateUpper = enumOr(o.optString("dateUpper", ""), d.dateUpper),
+                outline = enumOr(o.optString("outline", ""), d.outline),
+                leadingZero = enumOr(o.optString("zero", ""), d.leadingZero),
+            )
+        }
+        out
+    }.getOrDefault(emptyMap())
+
+    private fun tweaksJson(map: Map<Face, FaceTweak>): String {
+        val root = JSONObject()
+        map.forEach { (f, t) ->
+            root.put(
+                f.name, JSONObject()
+                    .put("size", t.sizePct).put("weight", t.weight).put("font", t.font.name)
+                    .put("spacing", t.spacing).put("align", t.align.name).put("colon", t.colon.name)
+                    .put("minute", t.minutePct).put("date", t.datePct).put("dateUpper", t.dateUpper.name)
+                    .put("outline", t.outline.name).put("zero", t.leadingZero.name)
+            )
+        }
+        return root.toString()
     }
 
     fun save(c: Context, s: NoctaSettings) {
@@ -139,6 +212,7 @@ object Prefs {
             .putBoolean("showDate", s.showDate)
             .putString("rotation", s.rotation.name)
             .putString("colorMode", s.colorMode.name)
+            .putString("tweaks", tweaksJson(s.tweaks))
             .putBoolean("pixelShift", s.pixelShift)
             .putInt("driftMinutes", s.driftMinutes)
             .putBoolean("scheduleEnabled", s.scheduleEnabled)

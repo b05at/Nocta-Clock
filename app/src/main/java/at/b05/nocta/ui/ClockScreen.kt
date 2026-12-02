@@ -19,7 +19,12 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import at.b05.nocta.data.AlignChoice
+import at.b05.nocta.data.ColonMode
 import at.b05.nocta.data.ColorMode
+import at.b05.nocta.data.FaceTweak
+import at.b05.nocta.data.FontChoice
+import at.b05.nocta.data.Tri
 import at.b05.nocta.data.Palette
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -146,7 +151,7 @@ fun ClockScreen(s: NoctaSettings, dim: Boolean, onLongPress: () -> Unit) {
         if (face == Face.ECHO) EchoBackground(c1, c2, dim, now)
         Drifting(s, now, constraints.maxWidth, constraints.maxHeight) {
             Box(Modifier.tint(c1, c2)) {
-                DigitalFace(now, s, color, unit, styleFor(face))
+                DigitalFace(now, s, color, unit, styleFor(face).tweaked(s.tweaks[face]))
             }
         }
     }
@@ -198,7 +203,7 @@ private fun Drifting(
 }
 
 /** Beschreibung eines digitalen Stils. */
-private data class DigitalStyle(
+internal data class DigitalStyle(
     val weight: FontWeight,
     val scale: Float,
     val align: Alignment.Horizontal = Alignment.CenterHorizontally,
@@ -213,11 +218,13 @@ private data class DigitalStyle(
     val alpha: Float = 1f,
     val dateScale: Float = 0.075f,
     val dateUpper: Boolean = false,
+    val blinkColon: Boolean = false,
+    val leadingZero: Boolean? = null,   // null = automatisch (24 h mit, 12 h ohne)
 )
 
 private val CONDENSED_FAMILY = FontFamily(Typeface.create("sans-serif-condensed", Typeface.NORMAL))
 
-private fun styleFor(f: Face): DigitalStyle = when (f) {
+internal fun styleFor(f: Face): DigitalStyle = when (f) {
     Face.ECHO -> DigitalStyle(FontWeight.Light, 0.40f, Alignment.Start)
     Face.DIGITAL -> DigitalStyle(FontWeight.Bold, 0.42f)
     Face.THIN -> DigitalStyle(FontWeight.Thin, 0.46f, letterSpacing = -0.02f)
@@ -237,6 +244,40 @@ private fun styleFor(f: Face): DigitalStyle = when (f) {
     Face.NIGHT -> DigitalStyle(FontWeight.Light, 0.34f, alpha = 0.5f)
 }
 
+/** Wendet die Editor-Anpassungen auf einen Stil an. */
+internal fun DigitalStyle.tweaked(t: FaceTweak?): DigitalStyle {
+    if (t == null) return this
+    return copy(
+        scale = scale * t.sizePct / 100f,
+        weight = if (t.weight > 0) FontWeight(t.weight) else weight,
+        family = when (t.font) {
+            FontChoice.STYLE -> family
+            FontChoice.SANS -> FontFamily.SansSerif
+            FontChoice.CONDENSED -> CONDENSED_FAMILY
+            FontChoice.SERIF -> FontFamily.Serif
+            FontChoice.MONO -> FontFamily.Monospace
+        },
+        letterSpacing = letterSpacing + t.spacing / 100f,
+        align = when (t.align) {
+            AlignChoice.STYLE -> align
+            AlignChoice.LEFT -> Alignment.Start
+            AlignChoice.CENTER -> Alignment.CenterHorizontally
+            AlignChoice.RIGHT -> Alignment.End
+        },
+        colonAlpha = when (t.colon) {
+            ColonMode.STYLE -> colonAlpha
+            ColonMode.DIM -> 0.35f
+            ColonMode.NORMAL, ColonMode.BLINK -> 1f
+        },
+        blinkColon = t.colon == ColonMode.BLINK,
+        minuteAlpha = if (t.minutePct > 0) t.minutePct / 100f else minuteAlpha,
+        dateScale = dateScale * t.datePct / 100f,
+        dateUpper = t.dateUpper.or(dateUpper),
+        outline = t.outline.or(outline),
+        leadingZero = when (t.leadingZero) { Tri.STYLE -> leadingZero; Tri.ON -> true; Tri.OFF -> false },
+    )
+}
+
 @Composable
 private fun DigitalFace(
     now: LocalDateTime,
@@ -252,8 +293,9 @@ private fun DigitalFace(
     val dateSize = with(d) { (unit * st.dateScale).toSp() }
     val strokePx = with(d) { big.toPx() } * 0.025f
 
-    val hourStr = if (s.use24h || st.stacked) "%02d".format(if (s.use24h) now.hour else (now.hour + 11) % 12 + 1)
-    else ((now.hour + 11) % 12 + 1).toString()
+    val h = if (s.use24h) now.hour else (now.hour + 11) % 12 + 1
+    val hourStr = if (st.stacked || (st.leadingZero ?: s.use24h)) "%02d".format(h) else h.toString()
+    val colonA = if (st.blinkColon && now.second % 2 == 1) 0.12f else st.colonAlpha
     val minStr = "%02d".format(now.minute)
 
     val timeStyle = TextStyle(
@@ -307,7 +349,7 @@ private fun DigitalFace(
                 Text(
                     buildAnnotatedString {
                         append(hourStr)
-                        withStyle(SpanStyle(color = c.copy(alpha = c.alpha * st.colonAlpha))) { append(":") }
+                        withStyle(SpanStyle(color = c.copy(alpha = c.alpha * colonA))) { append(":") }
                         withStyle(minuteSpan) { append(minStr) }
                     },
                     style = timeStyle,

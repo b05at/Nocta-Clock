@@ -62,6 +62,7 @@ import at.b05.nocta.data.Prefs
 import at.b05.nocta.data.Rotation
 import at.b05.nocta.data.Schedule
 import at.b05.nocta.data.TimeWindow
+import at.b05.nocta.ui.NoctaTheme
 import at.b05.nocta.update.UpdateInfo
 import at.b05.nocta.update.Updater
 import kotlinx.coroutines.launch
@@ -75,15 +76,7 @@ class SettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme(
-                colorScheme = darkColorScheme(
-                    primary = Color(0xFF8EC5FF),
-                    secondary = Color(0xFF4FD1C5),
-                    tertiary = Color(0xFFFFB547),
-                    background = Color(0xFF0B0F14),
-                    surface = Color(0xFF121821),
-                )
-            ) {
+            NoctaTheme {
                 SettingsScreen(resumeTick) { finish() }
             }
         }
@@ -107,6 +100,7 @@ private fun pickTime(ctx: Context, minutes: Int, onPicked: (Int) -> Unit) {
 private fun SettingsScreen(resumeTick: Int, onClose: () -> Unit) {
     val ctx = LocalContext.current
     var s by remember { mutableStateOf(Prefs.load(ctx)) }
+    androidx.compose.runtime.LaunchedEffect(resumeTick) { s = Prefs.load(ctx) }
     fun update(n: NoctaSettings) {
         s = n
         Prefs.save(ctx, n)
@@ -135,6 +129,11 @@ private fun SettingsScreen(resumeTick: Int, onClose: () -> Unit) {
             // --- Zifferblatt ---
             item { SectionTitle("Zifferblatt") }
             item { Chips(Face.entries, s.face, { it.label }) { update(s.copy(face = it)) } }
+            item {
+                OutlinedButton(onClick = { ctx.startActivity(Intent(ctx, EditorActivity::class.java)) }) {
+                    Text("Zifferblatt anpassen …")
+                }
+            }
             item { SectionTitle("Farbe") }
             item { Text("Einfarbig", style = MaterialTheme.typography.bodyLarge) }
             item { PaletteChips(Palette.entries.filter { !it.isGradient }, s.palette) { update(s.copy(palette = it)) } }
