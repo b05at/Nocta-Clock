@@ -13,6 +13,14 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.em
 import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import at.b05.nocta.data.ColorMode
+import at.b05.nocta.data.Palette
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -81,6 +89,38 @@ fun effectiveFace(s: NoctaSettings, now: LocalDateTime): Face {
     }
 }
 
+/** Aktuelle Farben (Start/Ende des Verlaufs) unter Berücksichtigung des Farbmodus. */
+fun effectiveColors(s: NoctaSettings, now: LocalDateTime): Pair<Color, Color> {
+    val all = Palette.entries
+    fun pair(p: Palette) = Color(p.argb) to Color(p.argb2)
+    return when (s.colorMode) {
+        ColorMode.FIXED -> pair(s.palette)
+        ColorMode.DAILY -> pair(all[((now.toLocalDate().toEpochDay() + s.palette.ordinal) % all.size).toInt()])
+        ColorMode.FLOW -> {
+            // alle 20 Minuten die nächste Farbe, dazwischen weich überblenden
+            val period = 20 * 60
+            val sec = now.toLocalTime().toSecondOfDay()
+            val idx = sec / period + s.palette.ordinal
+            val f = (sec % period) / period.toFloat()
+            val (a1, a2) = pair(all[idx % all.size])
+            val (b1, b2) = pair(all[(idx + 1) % all.size])
+            lerp(a1, b1, f) to lerp(a2, b2, f)
+        }
+    }
+}
+
+/** Tönt den Inhalt mit einem diagonalen Verlauf (bei gleichen Farben einfarbig); Transparenz bleibt erhalten. */
+private fun Modifier.tint(c1: Color, c2: Color): Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithCache {
+        val brush = if (c1 == c2) SolidColor(c1)
+        else Brush.linearGradient(listOf(c1, c2), start = Offset.Zero, end = Offset(size.width, size.height))
+        onDrawWithContent {
+            drawContent()
+            drawRect(brush, blendMode = BlendMode.SrcIn)
+        }
+    }
+
 @Composable
 fun ClockScreen(s: NoctaSettings, dim: Boolean, onLongPress: () -> Unit) {
     val now by produceState(LocalDateTime.now()) {
@@ -91,8 +131,9 @@ fun ClockScreen(s: NoctaSettings, dim: Boolean, onLongPress: () -> Unit) {
     }
     val longPress by rememberUpdatedState(onLongPress)
     val face = effectiveFace(s, now)
-    val base = Color(s.palette.argb)
-    val color = if (dim) base.copy(alpha = 0.55f) else base
+    val (c1, c2) = effectiveColors(s, now)
+    // Gezeichnet wird in Weiß; die Farbe (auch Verläufe) kommt per Tönung darüber.
+    val color = if (dim) Color.White.copy(alpha = 0.55f) else Color.White
 
     BoxWithConstraints(
         Modifier
@@ -102,9 +143,11 @@ fun ClockScreen(s: NoctaSettings, dim: Boolean, onLongPress: () -> Unit) {
     ) {
         // Bezugsgröße: Höhe, bei schmalen Bildschirmen halbe Breite
         val unit = minOf(maxHeight, maxWidth / 2)
-        if (face == Face.ECHO) EchoBackground(base, dim, now)
+        if (face == Face.ECHO) EchoBackground(c1, c2, dim, now)
         Drifting(s, now, constraints.maxWidth, constraints.maxHeight) {
-            DigitalFace(now, s, color, unit, styleFor(face))
+            Box(Modifier.tint(c1, c2)) {
+                DigitalFace(now, s, color, unit, styleFor(face))
+            }
         }
     }
 }
@@ -300,7 +343,7 @@ private fun DigitalFace(
 
 /** Echo-Show-ähnlicher, sehr langsam wandernder Farbverlauf (wird jede Sekunde leicht verschoben). */
 @Composable
-private fun EchoBackground(c: Color, dim: Boolean, now: LocalDateTime) {
+private fun EchoBackground(c1: Color, c2: Color, dim: Boolean, now: LocalDateTime) {
     val t = (now.toLocalTime().toSecondOfDay() % 600) / 600.0 * 2 * PI
     val a = if (dim) 0.14f else 0.30f
     Canvas(Modifier.fillMaxSize()) {
@@ -310,7 +353,7 @@ private fun EchoBackground(c: Color, dim: Boolean, now: LocalDateTime) {
         )
         val p2 = Offset(size.width - p1.x, size.height - p1.y)
         val rad = size.maxDimension * 0.6f
-        drawRect(Brush.radialGradient(listOf(c.copy(alpha = a), Color.Transparent), center = p1, radius = rad))
-        drawRect(Brush.radialGradient(listOf(c.copy(alpha = a * 0.6f), Color.Transparent), center = p2, radius = rad))
+        drawRect(Brush.radialGradient(listOf(c1.copy(alpha = a), Color.Transparent), center = p1, radius = rad))
+        drawRect(Brush.radialGradient(listOf(c2.copy(alpha = a * 0.6f), Color.Transparent), center = p2, radius = rad))
     }
 }

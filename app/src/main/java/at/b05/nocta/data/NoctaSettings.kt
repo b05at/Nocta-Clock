@@ -18,13 +18,37 @@ enum class Face(val label: String) {
     NIGHT("Nacht"),
 }
 
-/** Farben bewusst ohne Rot-/Grüntöne. */
-enum class Palette(val label: String, val argb: Long) {
+/** Farben bewusst ohne Rot-/Grüntöne. argb2 != argb ergibt einen Farbverlauf. */
+enum class Palette(val label: String, val argb: Long, val argb2: Long = argb) {
+    // Einfarbig
     ICE("Eisblau", 0xFF8EC5FF),
     WHITE("Weiß", 0xFFE9EEF4),
+    PEARL("Perlmutt", 0xFFF3EDE2),
+    SKY("Himmelblau", 0xFF5AB0FF),
+    COBALT("Kobalt", 0xFF5C86FF),
     TEAL("Türkis", 0xFF4FD1C5),
     AMBER("Bernstein", 0xFFFFB547),
+    GOLD("Gold", 0xFFE8C872),
+    SAND("Sand", 0xFFD9C3A0),
     LAVENDER("Lavendel", 0xFFB9A6FF),
+    VIOLET("Violett", 0xFF9B7BFF),
+    LILAC("Flieder", 0xFFD6B4FF),
+    // Verläufe
+    AURORA("Polarlicht", 0xFF4FD1C5, 0xFF9B7BFF),
+    OCEAN("Ozean", 0xFF5AB0FF, 0xFF4FD1C5),
+    DUSK("Dämmerung", 0xFFFFB547, 0xFFB9A6FF),
+    MOON("Mondlicht", 0xFFF3EDE2, 0xFF8EC5FF),
+    GLACIER("Gletscher", 0xFFE9EEF4, 0xFF5C86FF),
+    HONEY("Honig", 0xFFFFE29A, 0xFFFFB547),
+    NEBULA("Nebel", 0xFF8EC5FF, 0xFFD6B4FF);
+
+    val isGradient: Boolean get() = argb != argb2
+}
+
+enum class ColorMode(val label: String) {
+    FIXED("Fest"),
+    FLOW("Fließend wechseln"),
+    DAILY("Täglich andere Farbe"),
 }
 
 enum class Rotation(val label: String) {
@@ -49,6 +73,7 @@ data class NoctaSettings(
     val showSeconds: Boolean = false,
     val showDate: Boolean = true,
     val rotation: Rotation = Rotation.OFF,
+    val colorMode: ColorMode = ColorMode.FIXED,
     // Burn-in-Schutz
     val pixelShift: Boolean = true,
     val driftMinutes: Int = 10,
@@ -88,6 +113,7 @@ object Prefs {
             showSeconds = p.getBoolean("showSeconds", d.showSeconds),
             showDate = p.getBoolean("showDate", d.showDate),
             rotation = enumOr(p.getString("rotation", null), d.rotation),
+            colorMode = enumOr(p.getString("colorMode", null), d.colorMode),
             pixelShift = p.getBoolean("pixelShift", d.pixelShift),
             driftMinutes = p.getInt("driftMinutes", d.driftMinutes),
             scheduleEnabled = p.getBoolean("scheduleEnabled", d.scheduleEnabled),
@@ -112,6 +138,7 @@ object Prefs {
             .putBoolean("showSeconds", s.showSeconds)
             .putBoolean("showDate", s.showDate)
             .putString("rotation", s.rotation.name)
+            .putString("colorMode", s.colorMode.name)
             .putBoolean("pixelShift", s.pixelShift)
             .putInt("driftMinutes", s.driftMinutes)
             .putBoolean("scheduleEnabled", s.scheduleEnabled)

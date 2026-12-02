@@ -50,9 +50,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import at.b05.nocta.data.ColorMode
 import at.b05.nocta.data.Face
 import at.b05.nocta.data.NoctaSettings
 import at.b05.nocta.data.Palette
@@ -134,23 +136,12 @@ private fun SettingsScreen(resumeTick: Int, onClose: () -> Unit) {
             item { SectionTitle("Zifferblatt") }
             item { Chips(Face.entries, s.face, { it.label }) { update(s.copy(face = it)) } }
             item { SectionTitle("Farbe") }
-            item {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Palette.entries.forEach { p ->
-                        FilterChip(
-                            selected = p == s.palette,
-                            onClick = { update(s.copy(palette = p)) },
-                            label = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Box(Modifier.size(12.dp).background(Color(p.argb), CircleShape))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(p.label)
-                                }
-                            },
-                        )
-                    }
-                }
-            }
+            item { Text("Einfarbig", style = MaterialTheme.typography.bodyLarge) }
+            item { PaletteChips(Palette.entries.filter { !it.isGradient }, s.palette) { update(s.copy(palette = it)) } }
+            item { Text("Farbverläufe", style = MaterialTheme.typography.bodyLarge) }
+            item { PaletteChips(Palette.entries.filter { it.isGradient }, s.palette) { update(s.copy(palette = it)) } }
+            item { Text("Farbe automatisch wechseln", style = MaterialTheme.typography.bodyLarge) }
+            item { Chips(ColorMode.entries, s.colorMode, { it.label }) { update(s.copy(colorMode = it)) } }
             item { SwitchRow("24-Stunden-Format", s.use24h) { update(s.copy(use24h = it)) } }
             item { SwitchRow("Sekunden anzeigen", s.showSeconds) { update(s.copy(showSeconds = it)) } }
             item { SwitchRow("Datum anzeigen", s.showDate) { update(s.copy(showDate = it)) } }
@@ -261,6 +252,31 @@ private fun SettingsScreen(resumeTick: Int, onClose: () -> Unit) {
             // --- Updates ---
             item { SectionTitle("Updates") }
             item { UpdateSection() }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@Composable
+private fun PaletteChips(options: List<Palette>, selected: Palette, onSelect: (Palette) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { p ->
+            FilterChip(
+                selected = p == selected,
+                onClick = { onSelect(p) },
+                label = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier.size(14.dp).background(
+                                Brush.linearGradient(listOf(Color(p.argb), Color(p.argb2))),
+                                CircleShape,
+                            )
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(p.label)
+                    }
+                },
+            )
         }
     }
 }

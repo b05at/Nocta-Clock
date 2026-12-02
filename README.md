@@ -7,7 +7,8 @@ Keine Sprachsteuerung, kein Bildschirmschoner, keine Extras – nur die Uhr.
 ## Funktionen
 
 - **11 digitale Stile:** Echo (mit langsam wanderndem Farbverlauf), Klar, Dünn, Kontrast, Gestapelt, Kontur, Schmal, Mono, Elegant, Linie, Nacht
-- **Farben ohne Rot/Grün:** Eisblau, Weiß, Türkis, Bernstein, Lavendel
+- **Farben ohne Rot/Grün:** 12 Einzelfarben (Eisblau, Weiß, Perlmutt, Himmelblau, Kobalt, Türkis, Bernstein, Gold, Sand, Lavendel, Violett, Flieder) und 7 Farbverläufe (Polarlicht, Ozean, Dämmerung, Mondlicht, Gletscher, Honig, Nebel)
+- **Farbwechsel:** fest, fließend (alle 20 min weich zur nächsten Farbe) oder täglich eine andere
 - 24 h / 12 h, Sekunden und Datum ein-/ausblendbar
 - **Burn-in-Schutz**
   - Pixel-Verschiebung jede Minute (kreisförmig, wenige Pixel)
