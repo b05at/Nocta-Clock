@@ -75,7 +75,10 @@ class ClockActivity : ComponentActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) hideBars()
+        if (hasFocus) {
+            settings = Prefs.load(this)
+            hideBars()
+        }
     }
 
     private fun isActiveNow(): Boolean =

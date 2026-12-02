@@ -44,6 +44,7 @@ import at.b05.nocta.data.Prefs
 import at.b05.nocta.data.Rotation
 import at.b05.nocta.data.Tri
 import at.b05.nocta.ui.ClockScreen
+import at.b05.nocta.ui.effectiveFace
 import at.b05.nocta.ui.NoctaTheme
 import at.b05.nocta.ui.styleFor
 import kotlin.math.roundToInt
@@ -65,7 +66,7 @@ private val WEIGHTS = listOf(
 private fun EditorScreen(onClose: () -> Unit) {
     val ctx = LocalContext.current
     var s by remember { mutableStateOf(Prefs.load(ctx)) }
-    var face by remember { mutableStateOf(s.face) }
+    val face = s.face
     val t = s.tweaks[face] ?: FaceTweak()
 
     fun save(n: NoctaSettings) {
@@ -78,8 +79,10 @@ private fun EditorScreen(onClose: () -> Unit) {
         save(s.copy(tweaks = m))
     }
 
+    fun selectFace(f: Face) = save(s.copy(face = f))
+
     // Vorschau ohne Wandern/Verschieben, damit Änderungen sofort sichtbar sind
-    val preview = s.copy(face = face, rotation = Rotation.OFF, driftMinutes = 0, pixelShift = false)
+    val preview = s.copy(rotation = Rotation.OFF, driftMinutes = 0, pixelShift = false)
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         BoxWithConstraints(Modifier.fillMaxSize().padding(16.dp)) {
@@ -88,18 +91,36 @@ private fun EditorScreen(onClose: () -> Unit) {
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Column(Modifier.weight(1.1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Preview(preview)
-                        Actions(face == s.face, onUse = { save(s.copy(face = face)) }, onReset = { setT(FaceTweak()) }, onClose = onClose)
+                        RotationHint(s) { save(s.copy(rotation = Rotation.OFF)) }
+                        Actions(onReset = { setT(FaceTweak()) }, onClose = onClose)
                     }
-                    Controls(Modifier.weight(1f).fillMaxHeight(), face, { face = it }, t, ::setT)
+                    Controls(Modifier.weight(1f).fillMaxHeight(), face, ::selectFace, t, ::setT)
                 }
             } else {
                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Preview(preview)
-                    Actions(face == s.face, onUse = { save(s.copy(face = face)) }, onReset = { setT(FaceTweak()) }, onClose = onClose)
-                    Controls(Modifier.weight(1f).fillMaxWidth(), face, { face = it }, t, ::setT)
+                    RotationHint(s) { save(s.copy(rotation = Rotation.OFF)) }
+                    Actions(onReset = { setT(FaceTweak()) }, onClose = onClose)
+                    Controls(Modifier.weight(1f).fillMaxWidth(), face, ::selectFace, t, ::setT)
                 }
             }
         }
+    }
+}
+
+/** Hinweis, wenn der automatische Stilwechsel einen anderen Stil auf der Uhr zeigt. */
+@Composable
+private fun RotationHint(s: NoctaSettings, onDisable: () -> Unit) {
+    if (s.rotation == Rotation.OFF) return
+    val shown = effectiveFace(s, java.time.LocalDateTime.now())
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            "Automatischer Stilwechsel ist an – die Uhr zeigt gerade „${shown.label}“. " +
+                "Deine Anpassungen gelten trotzdem für jeden Stil, sobald er dran ist.",
+            color = MaterialTheme.colorScheme.tertiary,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        OutlinedButton(onClick = onDisable) { Text("Stilwechsel ausschalten") }
     }
 }
 
@@ -117,9 +138,8 @@ private fun Preview(s: NoctaSettings) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Actions(isActive: Boolean, onUse: () -> Unit, onReset: () -> Unit, onClose: () -> Unit) {
+private fun Actions(onReset: () -> Unit, onClose: () -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (!isActive) Button(onClick = onUse) { Text("Diesen Stil verwenden") }
         OutlinedButton(onClick = onReset) { Text("Zurücksetzen") }
         Button(onClick = onClose) { Text("Fertig") }
     }
@@ -135,7 +155,7 @@ private fun Controls(
 ) {
     val base = styleFor(face)
     LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        item { Label("Zifferblatt bearbeiten") }
+        item { Label("Zifferblatt (wird sofort verwendet)") }
         item { EChips(Face.entries, face, { it.label }, onFace) }
 
         item { SliderRow("Größe", t.sizePct, 60..140, " %") { setT(t.copy(sizePct = it)) } }
