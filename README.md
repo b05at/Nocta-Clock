@@ -6,7 +6,7 @@ Keine Sprachsteuerung, kein Bildschirmschoner, keine Extras – nur die Uhr.
 
 ## Funktionen
 
-- **Zifferblätter:** Echo (mit langsam wanderndem Farbverlauf), Digital groß, Digital dünn, Analog, Nacht
+- **11 digitale Stile:** Echo (mit langsam wanderndem Farbverlauf), Klar, Dünn, Kontrast, Gestapelt, Kontur, Schmal, Mono, Elegant, Linie, Nacht
 - **Farben ohne Rot/Grün:** Eisblau, Weiß, Türkis, Bernstein, Lavendel
 - 24 h / 12 h, Sekunden und Datum ein-/ausblendbar
 - **Burn-in-Schutz**

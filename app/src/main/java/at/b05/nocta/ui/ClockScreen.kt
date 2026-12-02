@@ -1,5 +1,17 @@
 package at.b05.nocta.ui
 
+import android.graphics.Typeface
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.em
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -28,8 +40,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -93,16 +103,7 @@ fun ClockScreen(s: NoctaSettings, dim: Boolean, onLongPress: () -> Unit) {
         val unit = minOf(maxHeight, maxWidth / 2)
         if (face == Face.ECHO) EchoBackground(base, dim, now)
         Drifting(s, now, constraints.maxWidth, constraints.maxHeight) {
-            when (face) {
-                Face.ECHO -> DigitalFace(now, s, color, unit, FontWeight.Light, 0.40f, Alignment.Start)
-                Face.DIGITAL -> DigitalFace(now, s, color, unit, FontWeight.Bold, 0.42f, Alignment.CenterHorizontally)
-                Face.THIN -> DigitalFace(now, s, color, unit, FontWeight.Thin, 0.44f, Alignment.CenterHorizontally)
-                Face.NIGHT -> DigitalFace(
-                    now, s, color.copy(alpha = color.alpha * 0.5f), unit,
-                    FontWeight.Light, 0.34f, Alignment.CenterHorizontally
-                )
-                Face.ANALOG -> AnalogFace(now, s, color, unit)
-            }
+            DigitalFace(now, s, color, unit, styleFor(face))
         }
     }
 }
@@ -152,107 +153,149 @@ private fun Drifting(
     ) { content() }
 }
 
+/** Beschreibung eines digitalen Stils. */
+private data class DigitalStyle(
+    val weight: FontWeight,
+    val scale: Float,
+    val align: Alignment.Horizontal = Alignment.CenterHorizontally,
+    val family: FontFamily = FontFamily.SansSerif,
+    val minuteWeight: FontWeight? = null,
+    val minuteAlpha: Float = 1f,
+    val colonAlpha: Float = 1f,
+    val outline: Boolean = false,
+    val stacked: Boolean = false,
+    val divider: Boolean = false,
+    val letterSpacing: Float = 0f,
+    val alpha: Float = 1f,
+    val dateScale: Float = 0.075f,
+    val dateUpper: Boolean = false,
+)
+
+private val CONDENSED_FAMILY = FontFamily(Typeface.create("sans-serif-condensed", Typeface.NORMAL))
+
+private fun styleFor(f: Face): DigitalStyle = when (f) {
+    Face.ECHO -> DigitalStyle(FontWeight.Light, 0.40f, Alignment.Start)
+    Face.DIGITAL -> DigitalStyle(FontWeight.Bold, 0.42f)
+    Face.THIN -> DigitalStyle(FontWeight.Thin, 0.46f, letterSpacing = -0.02f)
+    Face.CONTRAST -> DigitalStyle(
+        FontWeight.Bold, 0.44f,
+        minuteWeight = FontWeight.Light, minuteAlpha = 0.6f, colonAlpha = 0.35f,
+    )
+    Face.STACKED -> DigitalStyle(FontWeight.Medium, 0.38f, stacked = true, letterSpacing = -0.03f, dateScale = 0.06f)
+    Face.OUTLINE -> DigitalStyle(FontWeight.Bold, 0.46f, outline = true)
+    Face.CONDENSED -> DigitalStyle(FontWeight.Normal, 0.54f, family = CONDENSED_FAMILY)
+    Face.MONO -> DigitalStyle(FontWeight.Light, 0.36f, family = FontFamily.Monospace, dateUpper = true, dateScale = 0.055f)
+    Face.ELEGANT -> DigitalStyle(FontWeight.Light, 0.40f, family = FontFamily.Serif)
+    Face.LINE -> DigitalStyle(
+        FontWeight.ExtraLight, 0.40f, divider = true,
+        letterSpacing = 0.02f, dateUpper = true, dateScale = 0.055f,
+    )
+    Face.NIGHT -> DigitalStyle(FontWeight.Light, 0.34f, alpha = 0.5f)
+}
+
 @Composable
 private fun DigitalFace(
     now: LocalDateTime,
     s: NoctaSettings,
-    color: Color,
+    baseColor: Color,
     unit: Dp,
-    weight: FontWeight,
-    scale: Float,
-    align: Alignment.Horizontal,
+    st: DigitalStyle,
 ) {
     val d = LocalDensity.current
-    val big = with(d) { (unit * scale).toSp() }
-    val small = with(d) { (unit * scale * 0.32f).toSp() }
-    val dateSize = with(d) { (unit * 0.075f).toSp() }
-    val time = now.format(if (s.use24h) FMT_24 else FMT_12)
+    val c = baseColor.copy(alpha = baseColor.alpha * st.alpha)
+    val big = with(d) { (unit * st.scale).toSp() }
+    val small = with(d) { (unit * st.scale * 0.32f).toSp() }
+    val dateSize = with(d) { (unit * st.dateScale).toSp() }
+    val strokePx = with(d) { big.toPx() } * 0.025f
 
-    Column(horizontalAlignment = align) {
-        Row {
+    val hourStr = if (s.use24h || st.stacked) "%02d".format(if (s.use24h) now.hour else (now.hour + 11) % 12 + 1)
+    else ((now.hour + 11) % 12 + 1).toString()
+    val minStr = "%02d".format(now.minute)
+
+    val timeStyle = TextStyle(
+        color = c,
+        fontSize = big,
+        fontWeight = st.weight,
+        fontFamily = st.family,
+        letterSpacing = st.letterSpacing.em,
+        lineHeight = big,
+        fontFeatureSettings = "tnum",
+        drawStyle = if (st.outline) Stroke(width = strokePx) else Fill,
+    )
+    val minuteSpan = SpanStyle(
+        fontWeight = st.minuteWeight ?: st.weight,
+        color = c.copy(alpha = c.alpha * st.minuteAlpha),
+    )
+    val sideStyle = TextStyle(
+        color = c.copy(alpha = c.alpha * 0.7f),
+        fontSize = small,
+        fontWeight = st.minuteWeight ?: st.weight,
+        fontFamily = st.family,
+        fontFeatureSettings = "tnum",
+    )
+
+    @Composable
+    fun RowScope.Extras() {
+        if (s.showSeconds) Text(":" + now.format(FMT_SEC), style = sideStyle, modifier = Modifier.alignByBaseline())
+        if (!s.use24h) {
             Text(
-                time,
-                color = color,
-                fontSize = big,
-                fontWeight = weight,
-                style = TextStyle(fontFeatureSettings = "tnum"),
-                lineHeight = big,
+                if (now.hour < 12) " AM" else " PM",
+                style = sideStyle.copy(fontSize = small * 0.7f, fontWeight = FontWeight.Normal),
                 modifier = Modifier.alignByBaseline(),
             )
-            if (s.showSeconds) {
+        }
+    }
+
+    val colModifier = if (st.divider) Modifier.width(IntrinsicSize.Max) else Modifier
+    Column(colModifier, horizontalAlignment = st.align) {
+        if (st.stacked) {
+            Text(hourStr, style = timeStyle)
+            Row {
                 Text(
-                    ":" + now.format(FMT_SEC),
-                    color = color.copy(alpha = color.alpha * 0.7f),
-                    fontSize = small,
-                    fontWeight = weight,
-                    style = TextStyle(fontFeatureSettings = "tnum"),
+                    buildAnnotatedString { withStyle(minuteSpan) { append(minStr) } },
+                    style = timeStyle,
                     modifier = Modifier.alignByBaseline(),
                 )
+                Extras()
             }
-            if (!s.use24h) {
+        } else {
+            Row {
                 Text(
-                    if (now.hour < 12) " AM" else " PM",
-                    color = color.copy(alpha = color.alpha * 0.7f),
-                    fontSize = small * 0.7f,
+                    buildAnnotatedString {
+                        append(hourStr)
+                        withStyle(SpanStyle(color = c.copy(alpha = c.alpha * st.colonAlpha))) { append(":") }
+                        withStyle(minuteSpan) { append(minStr) }
+                    },
+                    style = timeStyle,
+                    modifier = Modifier.alignByBaseline(),
+                )
+                Extras()
+            }
+        }
+        if (st.divider) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = unit * 0.025f)
+                    .height(2.dp)
+                    .background(c.copy(alpha = c.alpha * 0.45f))
+            )
+        }
+        if (s.showDate) {
+            val date = now.format(DATE_FMT).let { if (st.dateUpper) it.uppercase(Locale.GERMAN) else it }
+            Text(
+                date,
+                style = TextStyle(
+                    color = c.copy(alpha = c.alpha * 0.75f),
+                    fontSize = dateSize,
                     fontWeight = FontWeight.Normal,
-                    modifier = Modifier.alignByBaseline(),
-                )
-            }
-        }
-        if (s.showDate) {
-            Text(
-                now.format(DATE_FMT),
-                color = color.copy(alpha = color.alpha * 0.75f),
-                fontSize = dateSize,
-                fontWeight = FontWeight.Normal,
+                    fontFamily = st.family,
+                    letterSpacing = if (st.dateUpper) 0.12.em else 0.em,
+                ),
             )
         }
     }
 }
-
-@Composable
-private fun AnalogFace(now: LocalDateTime, s: NoctaSettings, color: Color, unit: Dp) {
-    val d = LocalDensity.current
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Canvas(Modifier.size(unit * 0.78f)) {
-            val r = size.minDimension / 2f
-            for (i in 0 until 60) {
-                val major = i % 5 == 0
-                val deg = i * 6f
-                drawLine(
-                    color.copy(alpha = color.alpha * if (major) 0.9f else 0.3f),
-                    center + polar(r * if (major) 0.84f else 0.92f, deg),
-                    center + polar(r * 0.98f, deg),
-                    strokeWidth = r * if (major) 0.03f else 0.012f,
-                    cap = StrokeCap.Round,
-                )
-            }
-            val sec = now.second
-            val min = now.minute + sec / 60f
-            val hr = (now.hour % 12) + min / 60f
-            hand(color, hr * 30f, r * 0.5f, r * 0.06f)
-            hand(color, min * 6f, r * 0.76f, r * 0.04f)
-            if (s.showSeconds) hand(color.copy(alpha = color.alpha * 0.6f), sec * 6f, r * 0.86f, r * 0.012f)
-            drawCircle(color, r * 0.05f, center)
-        }
-        if (s.showDate) {
-            Spacer(Modifier.height(unit * 0.03f))
-            Text(
-                now.format(DATE_FMT),
-                color = color.copy(alpha = color.alpha * 0.75f),
-                fontSize = with(d) { (unit * 0.065f).toSp() },
-            )
-        }
-    }
-}
-
-private fun polar(len: Float, deg: Float): Offset {
-    val rad = Math.toRadians(deg - 90.0)
-    return Offset((cos(rad) * len).toFloat(), (sin(rad) * len).toFloat())
-}
-
-private fun DrawScope.hand(c: Color, deg: Float, len: Float, w: Float) =
-    drawLine(c, center, center + polar(len, deg), strokeWidth = w, cap = StrokeCap.Round)
 
 /** Echo-Show-ähnlicher, sehr langsam wandernder Farbverlauf (wird jede Sekunde leicht verschoben). */
 @Composable

@@ -6,9 +6,15 @@ import org.json.JSONObject
 
 enum class Face(val label: String) {
     ECHO("Echo"),
-    DIGITAL("Digital groß"),
-    THIN("Digital dünn"),
-    ANALOG("Analog"),
+    DIGITAL("Klar"),
+    THIN("Dünn"),
+    CONTRAST("Kontrast"),
+    STACKED("Gestapelt"),
+    OUTLINE("Kontur"),
+    CONDENSED("Schmal"),
+    MONO("Mono"),
+    ELEGANT("Elegant"),
+    LINE("Linie"),
     NIGHT("Nacht"),
 }
 
