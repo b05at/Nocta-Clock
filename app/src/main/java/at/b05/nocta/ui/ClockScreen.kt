@@ -85,7 +85,9 @@ private val FMT_SEC = DateTimeFormatter.ofPattern("ss")
 
 /** Zifferblatt unter Berücksichtigung des automatischen Stilwechsels. */
 fun effectiveFace(s: NoctaSettings, now: LocalDateTime): Face {
-    val faces = Face.entries
+    // nur Stile, die nicht vom Wechsel ausgenommen sind; sind alle ausgenommen, bleibt der gewählte Stil
+    val faces = Face.entries.filter { it !in s.rotationExcluded }
+    if (faces.isEmpty()) return s.face
     val day = now.toLocalDate().toEpochDay()
     return when (s.rotation) {
         Rotation.OFF -> s.face

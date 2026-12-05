@@ -146,6 +146,31 @@ private fun SettingsScreen(resumeTick: Int, onClose: () -> Unit) {
             item { SwitchRow("Datum anzeigen", s.showDate) { update(s.copy(showDate = it)) } }
             item { Text("Zifferblatt automatisch wechseln", style = MaterialTheme.typography.bodyLarge) }
             item { Chips(Rotation.entries, s.rotation, { it.label }) { update(s.copy(rotation = it)) } }
+            if (s.rotation != Rotation.OFF) {
+                item { Text("Im Wechsel enthalten (antippen zum Ausnehmen)", style = MaterialTheme.typography.bodyMedium) }
+                item {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Face.entries.forEach { f ->
+                            FilterChip(
+                                selected = f !in s.rotationExcluded,
+                                onClick = {
+                                    val ex = if (f in s.rotationExcluded) s.rotationExcluded - f else s.rotationExcluded + f
+                                    update(s.copy(rotationExcluded = ex))
+                                },
+                                label = { Text(f.label) },
+                            )
+                        }
+                    }
+                }
+                if (s.rotationExcluded.size >= Face.entries.size) {
+                    item {
+                        Text(
+                            "Alle Stile ausgenommen – es bleibt „${s.face.label}“.",
+                            color = MaterialTheme.colorScheme.tertiary,
+                        )
+                    }
+                }
+            }
 
             // --- Burn-in ---
             item { SectionTitle("Burn-in-Schutz") }

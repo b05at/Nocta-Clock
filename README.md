@@ -14,7 +14,7 @@ Keine Sprachsteuerung, kein Bildschirmschoner, keine Extras – nur die Uhr.
   - Pixel-Verschiebung jede Minute (kreisförmig, wenige Pixel)
   - Uhr wandert alle 5/10/15/30 Minuten langsam an eine neue Stelle
   - schwarzer Hintergrund, nichts bleibt fix stehen
-  - optional automatischer Zifferblatt-Wechsel (stündlich/täglich)
+  - optional automatischer Zifferblatt-Wechsel (stündlich/täglich), einzelne Stile lassen sich davon ausnehmen
 - **Zeitplan:** beliebig viele Zeitfenster mit Wochentagen (auch über Mitternacht).
   Zum Start schaltet Nocta das Display ein und zeigt die Uhr, am Ende schaltet es das Display aus.
 - **Editor:** in den Einstellungen „Zifferblatt anpassen …“ – pro Stil Größe, Schriftstärke, Schriftart, Zeichenabstand, Doppelpunkt (gedimmt/blinkend), Minuten-Helligkeit, führende Null, Kontur, Ausrichtung, Datumsgröße und Großbuchstaben, mit Live-Vorschau

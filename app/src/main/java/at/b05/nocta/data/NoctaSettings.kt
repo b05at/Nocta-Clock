@@ -106,6 +106,7 @@ data class NoctaSettings(
     val showSeconds: Boolean = false,
     val showDate: Boolean = true,
     val rotation: Rotation = Rotation.OFF,
+    val rotationExcluded: Set<Face> = emptySet(),
     val colorMode: ColorMode = ColorMode.FIXED,
     val tweaks: Map<Face, FaceTweak> = emptyMap(),
     // Burn-in-Schutz
@@ -147,6 +148,8 @@ object Prefs {
             showSeconds = p.getBoolean("showSeconds", d.showSeconds),
             showDate = p.getBoolean("showDate", d.showDate),
             rotation = enumOr(p.getString("rotation", null), d.rotation),
+            rotationExcluded = p.getString("rotationExcluded", "")!!.split(',')
+                .mapNotNull { n -> runCatching { enumValueOf<Face>(n) }.getOrNull() }.toSet(),
             colorMode = enumOr(p.getString("colorMode", null), d.colorMode),
             tweaks = p.getString("tweaks", null)?.let { parseTweaks(it) } ?: emptyMap(),
             pixelShift = p.getBoolean("pixelShift", d.pixelShift),
@@ -211,6 +214,7 @@ object Prefs {
             .putBoolean("showSeconds", s.showSeconds)
             .putBoolean("showDate", s.showDate)
             .putString("rotation", s.rotation.name)
+            .putString("rotationExcluded", s.rotationExcluded.joinToString(",") { it.name })
             .putString("colorMode", s.colorMode.name)
             .putString("tweaks", tweaksJson(s.tweaks))
             .putBoolean("pixelShift", s.pixelShift)
