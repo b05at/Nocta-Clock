@@ -68,6 +68,8 @@ class ClockActivity : ComponentActivity() {
         getSystemService(NotificationManager::class.java).cancel(Launcher.NOTIF_ID)
         settings = Prefs.load(this)
         Scheduler.reschedule(this)
+        ScreenService.sync(this)
+        startOverrideIfNeeded()
         hideBars()
         lastActive = isActiveNow()
         tick()
@@ -81,8 +83,26 @@ class ClockActivity : ComponentActivity() {
         }
     }
 
-    private fun isActiveNow(): Boolean =
+    private fun inWindow(): Boolean =
         settings.scheduleEnabled && Schedule.isActive(settings, LocalDateTime.now())
+
+    /** Aktiv = im Zeitfenster oder durch Einschalten des Bildschirms vorübergehend übersteuert. */
+    private fun isActiveNow(): Boolean =
+        inWindow() || (settings.scheduleEnabled && System.currentTimeMillis() < Prefs.overrideUntil(this))
+
+    /** Außerhalb des Zeitplans geöffnet -> für die eingestellte Dauer anzeigen. */
+    private fun startOverrideIfNeeded() {
+        val s = settings
+        if (!s.scheduleEnabled || !s.screenOnOverride || inWindow()) return
+        val until = System.currentTimeMillis() + s.overrideMinutes * 60_000L
+        if (Prefs.overrideUntil(this) < until) Prefs.setOverrideUntil(this, until)
+    }
+
+    /** Berührung während der Übersteuerung verlängert die Anzeige. */
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        if (!inWindow() && System.currentTimeMillis() < Prefs.overrideUntil(this)) startOverrideIfNeeded()
+    }
 
     private fun tick() {
         val s = settings
@@ -115,6 +135,7 @@ class ClockActivity : ComponentActivity() {
     }
 
     private fun endWindow() {
+        Prefs.setOverrideUntil(this, 0L)
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         if (settings.screenOffAtEnd) {
             val dpm = getSystemService(DevicePolicyManager::class.java)

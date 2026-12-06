@@ -105,6 +105,7 @@ private fun SettingsScreen(resumeTick: Int, onClose: () -> Unit) {
         s = n
         Prefs.save(ctx, n)
         Scheduler.reschedule(ctx)
+        ScreenService.sync(ctx)
     }
 
     val dpm = remember { ctx.getSystemService(DevicePolicyManager::class.java) }
@@ -207,6 +208,26 @@ private fun SettingsScreen(resumeTick: Int, onClose: () -> Unit) {
                 }
                 item {
                     SwitchRow("Display am Ende ausschalten", s.screenOffAtEnd) { update(s.copy(screenOffAtEnd = it)) }
+                }
+                item {
+                    SwitchRow("Beim Einschalten des Bildschirms Uhr zeigen (übersteuert den Zeitplan)", s.screenOnOverride) {
+                        update(s.copy(screenOnOverride = it))
+                    }
+                }
+                if (s.screenOnOverride) {
+                    item { Text("Danach eingeschaltet lassen für", style = MaterialTheme.typography.bodyLarge) }
+                    item {
+                        Chips(listOf(1, 5, 10, 15, 30, 60), s.overrideMinutes, { "$it min" }) {
+                            update(s.copy(overrideMinutes = it))
+                        }
+                    }
+                    item {
+                        Text(
+                            "Berühren verlängert die Anzeige. Danach geht das Display wieder aus. " +
+                                "Dafür muss „Über anderen Apps einblenden“ erlaubt sein.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
                 item {
                     StatusRow(

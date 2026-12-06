@@ -16,6 +16,7 @@ import java.time.LocalDateTime
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         Scheduler.reschedule(c)
+        ScreenService.sync(c)
         when (i.action) {
             Scheduler.ACTION_START -> Launcher.showClock(c)
             Intent.ACTION_BOOT_COMPLETED -> {
@@ -31,14 +32,16 @@ object Launcher {
     const val NOTIF_ID = 42
     private const val CHANNEL = "start"
 
-    fun showClock(c: Context) {
-        val pm = c.getSystemService(PowerManager::class.java)
-        @Suppress("DEPRECATION")
-        val wl = pm.newWakeLock(
-            PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP,
-            "nocta:start"
-        )
-        wl.acquire(10_000)
+    fun showClock(c: Context, wake: Boolean = true) {
+        if (wake) {
+            val pm = c.getSystemService(PowerManager::class.java)
+            @Suppress("DEPRECATION")
+            val wl = pm.newWakeLock(
+                PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP,
+                "nocta:start"
+            )
+            wl.acquire(10_000)
+        }
 
         val intent = Intent(c, ClockActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)

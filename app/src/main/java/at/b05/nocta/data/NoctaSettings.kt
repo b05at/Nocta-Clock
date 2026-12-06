@@ -116,6 +116,9 @@ data class NoctaSettings(
     val scheduleEnabled: Boolean = true,
     val windows: List<TimeWindow> = listOf(TimeWindow(0x7F, 6 * 60, 22 * 60)),
     val screenOffAtEnd: Boolean = true,
+    // Bildschirm manuell eingeschaltet -> Uhr außerhalb des Zeitplans zeigen
+    val screenOnOverride: Boolean = true,
+    val overrideMinutes: Int = 10,
     // Nachts dimmen
     val dimEnabled: Boolean = true,
     val dimStart: Int = 21 * 60,
@@ -157,6 +160,8 @@ object Prefs {
             scheduleEnabled = p.getBoolean("scheduleEnabled", d.scheduleEnabled),
             windows = windows,
             screenOffAtEnd = p.getBoolean("screenOffAtEnd", d.screenOffAtEnd),
+            screenOnOverride = p.getBoolean("screenOnOverride", d.screenOnOverride),
+            overrideMinutes = p.getInt("overrideMinutes", d.overrideMinutes),
             dimEnabled = p.getBoolean("dimEnabled", d.dimEnabled),
             dimStart = p.getInt("dimStart", d.dimStart),
             dimEnd = p.getInt("dimEnd", d.dimEnd),
@@ -202,6 +207,13 @@ object Prefs {
         return root.toString()
     }
 
+    /** Zeitpunkt (ms), bis zu dem die Uhr außerhalb des Zeitplans angezeigt bleibt. */
+    fun overrideUntil(c: Context): Long = sp(c).getLong("overrideUntil", 0L)
+
+    fun setOverrideUntil(c: Context, until: Long) {
+        sp(c).edit().putLong("overrideUntil", until).apply()
+    }
+
     fun save(c: Context, s: NoctaSettings) {
         val arr = JSONArray()
         s.windows.forEach { w ->
@@ -222,6 +234,8 @@ object Prefs {
             .putBoolean("scheduleEnabled", s.scheduleEnabled)
             .putString("windows", arr.toString())
             .putBoolean("screenOffAtEnd", s.screenOffAtEnd)
+            .putBoolean("screenOnOverride", s.screenOnOverride)
+            .putInt("overrideMinutes", s.overrideMinutes)
             .putBoolean("dimEnabled", s.dimEnabled)
             .putInt("dimStart", s.dimStart)
             .putInt("dimEnd", s.dimEnd)
