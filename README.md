@@ -18,7 +18,7 @@ Keine Sprachsteuerung, kein Bildschirmschoner, keine Extras – nur die Uhr.
 - **Zeitplan:** beliebig viele Zeitfenster mit Wochentagen (auch über Mitternacht).
   Zum Start schaltet Nocta das Display ein und zeigt die Uhr, am Ende schaltet es das Display aus.
 - **Editor:** in den Einstellungen „Zifferblatt anpassen …“ – pro Stil Größe, Schriftstärke, Schriftart, Zeichenabstand, Doppelpunkt (gedimmt/blinkend), Minuten-Helligkeit, führende Null, Kontur, Ausrichtung, Datumsgröße und Großbuchstaben, mit Live-Vorschau
-- **Bildschirm einschalten übersteuert den Zeitplan:** außerhalb eines Zeitfensters erscheint die Uhr für 1–60 min (Berühren verlängert), danach geht das Display wieder aus
+- **Bildschirm einschalten übersteuert den Zeitplan:** außerhalb eines Zeitfensters erscheint die Uhr für 5 min bis 8 Std, Standard 6 Std (Berühren verlängert), danach geht das Display wieder aus
 - **Nachts dimmen:** eigene Helligkeit für einen Zeitraum
 - **Updates direkt in der App** über GitHub-Releases
 

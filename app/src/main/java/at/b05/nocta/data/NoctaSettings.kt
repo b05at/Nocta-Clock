@@ -118,7 +118,7 @@ data class NoctaSettings(
     val screenOffAtEnd: Boolean = true,
     // Bildschirm manuell eingeschaltet -> Uhr außerhalb des Zeitplans zeigen
     val screenOnOverride: Boolean = true,
-    val overrideMinutes: Int = 10,
+    val overrideMinutes: Int = 360,
     // Nachts dimmen
     val dimEnabled: Boolean = true,
     val dimStart: Int = 21 * 60,

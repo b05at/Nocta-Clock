@@ -217,7 +217,11 @@ private fun SettingsScreen(resumeTick: Int, onClose: () -> Unit) {
                 if (s.screenOnOverride) {
                     item { Text("Danach eingeschaltet lassen für", style = MaterialTheme.typography.bodyLarge) }
                     item {
-                        Chips(listOf(1, 5, 10, 15, 30, 60), s.overrideMinutes, { "$it min" }) {
+                        Chips(
+                            listOf(5, 15, 30, 60, 120, 240, 360, 480),
+                            s.overrideMinutes,
+                            { if (it < 60) "$it min" else "${it / 60} Std" },
+                        ) {
                             update(s.copy(overrideMinutes = it))
                         }
                     }
