@@ -130,6 +130,7 @@ private fun Modifier.tint(c1: Color, c2: Color): Modifier = this
 
 @Composable
 fun ClockScreen(s: NoctaSettings, dim: Boolean, onLongPress: () -> Unit) {
+    val dimAlpha = 0.12f + 0.88f * s.dimLevel.coerceIn(0f, 1f)
     val now by produceState(LocalDateTime.now()) {
         while (true) {
             value = LocalDateTime.now()
@@ -140,7 +141,7 @@ fun ClockScreen(s: NoctaSettings, dim: Boolean, onLongPress: () -> Unit) {
     val face = effectiveFace(s, now)
     val (c1, c2) = effectiveColors(s, now)
     // Gezeichnet wird in Weiß; die Farbe (auch Verläufe) kommt per Tönung darüber.
-    val color = if (dim) Color.White.copy(alpha = 0.55f) else Color.White
+    val color = if (dim) Color.White.copy(alpha = dimAlpha) else Color.White
 
     BoxWithConstraints(
         Modifier
@@ -389,14 +390,14 @@ private fun DigitalFace(
 @Composable
 private fun EchoBackground(c1: Color, c2: Color, dim: Boolean, now: LocalDateTime) {
     val t = (now.toLocalTime().toSecondOfDay() % 600) / 600.0 * 2 * PI
-    val a = if (dim) 0.14f else 0.30f
+    val a = if (dim) 0.04f else 0.12f
     Canvas(Modifier.fillMaxSize()) {
         val p1 = Offset(
             size.width * (0.5f + 0.38f * cos(t).toFloat()),
             size.height * (0.5f + 0.40f * sin(2 * t).toFloat()),
         )
         val p2 = Offset(size.width - p1.x, size.height - p1.y)
-        val rad = size.maxDimension * 0.6f
+        val rad = size.maxDimension * 0.45f
         drawRect(Brush.radialGradient(listOf(c1.copy(alpha = a), Color.Transparent), center = p1, radius = rad))
         drawRect(Brush.radialGradient(listOf(c2.copy(alpha = a * 0.6f), Color.Transparent), center = p2, radius = rad))
     }

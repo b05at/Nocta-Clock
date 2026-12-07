@@ -214,6 +214,13 @@ object Prefs {
         sp(c).edit().putLong("overrideUntil", until).apply()
     }
 
+    /** Zeitpunkt (ms), bis zu dem die Nacht-Dimmung zum Testen erzwungen wird. */
+    fun dimTestUntil(c: Context): Long = sp(c).getLong("dimTestUntil", 0L)
+
+    fun setDimTestUntil(c: Context, until: Long) {
+        sp(c).edit().putLong("dimTestUntil", until).apply()
+    }
+
     fun save(c: Context, s: NoctaSettings) {
         val arr = JSONArray()
         s.windows.forEach { w ->

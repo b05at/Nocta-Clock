@@ -286,6 +286,12 @@ private fun SettingsScreen(resumeTick: Int, onClose: () -> Unit) {
                     }
                 }
                 item {
+                    OutlinedButton(onClick = {
+                        Prefs.setDimTestUntil(ctx, System.currentTimeMillis() + 20_000)
+                        onClose()
+                    }) { Text("Dimmung 20 Sekunden testen") }
+                }
+                item {
                     Column {
                         Text("Helligkeit: ${(s.dimLevel * 100).toInt()} %")
                         Slider(

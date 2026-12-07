@@ -57,7 +57,7 @@ class ClockActivity : ComponentActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
                     tick()
-                    delay(15_000)
+                    delay(if (System.currentTimeMillis() < Prefs.dimTestUntil(this@ClockActivity) + 2_000) 2_000 else 15_000)
                 }
             }
         }
@@ -124,8 +124,10 @@ class ClockActivity : ComponentActivity() {
         }
 
         val m = now.hour * 60 + now.minute
-        dim = s.dimEnabled && Schedule.inRange(m, s.dimStart, s.dimEnd)
-        val want = if (dim) s.dimLevel.coerceIn(0.01f, 1f)
+        dim = (s.dimEnabled && Schedule.inRange(m, s.dimStart, s.dimEnd)) ||
+            System.currentTimeMillis() < Prefs.dimTestUntil(this)
+        // Hintergrundbeleuchtung so weit wie möglich herunter; die Ziffern werden zusätzlich abgedunkelt
+        val want = if (dim) (s.dimLevel * 0.5f).coerceIn(0.01f, 1f)
         else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
         val lp = window.attributes
         if (lp.screenBrightness != want) {

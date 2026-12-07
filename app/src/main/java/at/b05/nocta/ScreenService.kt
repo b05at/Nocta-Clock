@@ -28,7 +28,11 @@ class ScreenService : Service() {
         override fun onReceive(c: Context, i: Intent) {
             if (i.action != Intent.ACTION_SCREEN_ON) return
             val s = Prefs.load(c)
-            if (!s.screenOnOverride) return
+            // Ohne Zeitplan gibt es nichts zu übersteuern
+            if (!s.screenOnOverride || !s.scheduleEnabled) {
+                stopSelf()
+                return
+            }
             if (s.scheduleEnabled && !Schedule.isActive(s, LocalDateTime.now())) {
                 Prefs.setOverrideUntil(c, System.currentTimeMillis() + s.overrideMinutes * 60_000L)
             }
@@ -60,7 +64,14 @@ class ScreenService : Service() {
         )
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val s = Prefs.load(this)
+        if (!s.screenOnOverride || !s.scheduleEnabled) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        return START_STICKY
+    }
 
     override fun onDestroy() {
         runCatching { unregisterReceiver(receiver) }
@@ -81,6 +92,7 @@ class ScreenService : Service() {
                 runCatching { ContextCompat.startForegroundService(c, i) }
             } else {
                 c.stopService(i)
+                Prefs.setOverrideUntil(c, 0L)
             }
         }
     }
