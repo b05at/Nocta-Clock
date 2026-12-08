@@ -216,7 +216,6 @@ internal data class DigitalStyle(
     val colonAlpha: Float = 1f,
     val outline: Boolean = false,
     val stacked: Boolean = false,
-    val divider: Boolean = false,
     val letterSpacing: Float = 0f,
     val alpha: Float = 1f,
     val dateScale: Float = 0.075f,
@@ -240,10 +239,6 @@ internal fun styleFor(f: Face): DigitalStyle = when (f) {
     Face.CONDENSED -> DigitalStyle(FontWeight.Normal, 0.54f, family = CONDENSED_FAMILY)
     Face.MONO -> DigitalStyle(FontWeight.Light, 0.36f, family = FontFamily.Monospace, dateUpper = true, dateScale = 0.055f)
     Face.ELEGANT -> DigitalStyle(FontWeight.Light, 0.40f, family = FontFamily.Serif)
-    Face.LINE -> DigitalStyle(
-        FontWeight.ExtraLight, 0.40f, divider = true,
-        letterSpacing = 0.02f, dateUpper = true, dateScale = 0.055f,
-    )
     Face.NIGHT -> DigitalStyle(FontWeight.Light, 0.34f, alpha = 0.5f)
 }
 
@@ -335,8 +330,7 @@ private fun DigitalFace(
         }
     }
 
-    val colModifier = if (st.divider) Modifier.width(IntrinsicSize.Max) else Modifier
-    Column(colModifier, horizontalAlignment = st.align) {
+    Column(horizontalAlignment = st.align) {
         if (st.stacked) {
             Text(hourStr, style = timeStyle)
             Row {
@@ -360,15 +354,6 @@ private fun DigitalFace(
                 )
                 Extras()
             }
-        }
-        if (st.divider) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = unit * 0.025f)
-                    .height(2.dp)
-                    .background(c.copy(alpha = c.alpha * 0.45f))
-            )
         }
         if (s.showDate) {
             val date = now.format(DATE_FMT).let { if (st.dateUpper) it.uppercase(Locale.GERMAN) else it }

@@ -14,7 +14,6 @@ enum class Face(val label: String) {
     CONDENSED("Schmal"),
     MONO("Mono"),
     ELEGANT("Elegant"),
-    LINE("Linie"),
     NIGHT("Nacht"),
 }
 
