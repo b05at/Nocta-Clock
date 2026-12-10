@@ -9,7 +9,6 @@ enum class Face(val label: String) {
     DIGITAL("Klar"),
     THIN("Dünn"),
     CONTRAST("Kontrast"),
-    STACKED("Gestapelt"),
     OUTLINE("Kontur"),
     CONDENSED("Schmal"),
     MONO("Mono"),

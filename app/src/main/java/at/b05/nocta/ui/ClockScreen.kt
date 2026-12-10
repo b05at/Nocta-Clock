@@ -215,7 +215,6 @@ internal data class DigitalStyle(
     val minuteAlpha: Float = 1f,
     val colonAlpha: Float = 1f,
     val outline: Boolean = false,
-    val stacked: Boolean = false,
     val letterSpacing: Float = 0f,
     val alpha: Float = 1f,
     val dateScale: Float = 0.075f,
@@ -234,7 +233,6 @@ internal fun styleFor(f: Face): DigitalStyle = when (f) {
         FontWeight.Bold, 0.44f,
         minuteWeight = FontWeight.Light, minuteAlpha = 0.6f, colonAlpha = 0.35f,
     )
-    Face.STACKED -> DigitalStyle(FontWeight.Medium, 0.38f, stacked = true, letterSpacing = -0.03f, dateScale = 0.06f)
     Face.OUTLINE -> DigitalStyle(FontWeight.Bold, 0.46f, outline = true)
     Face.CONDENSED -> DigitalStyle(FontWeight.Normal, 0.54f, family = CONDENSED_FAMILY)
     Face.MONO -> DigitalStyle(FontWeight.Light, 0.36f, family = FontFamily.Monospace, dateUpper = true, dateScale = 0.055f)
@@ -292,7 +290,7 @@ private fun DigitalFace(
     val strokePx = with(d) { big.toPx() } * 0.025f
 
     val h = if (s.use24h) now.hour else (now.hour + 11) % 12 + 1
-    val hourStr = if (st.stacked || (st.leadingZero ?: s.use24h)) "%02d".format(h) else h.toString()
+    val hourStr = if (st.leadingZero ?: s.use24h) "%02d".format(h) else h.toString()
     val colonA = if (st.blinkColon && now.second % 2 == 1) 0.12f else st.colonAlpha
     val minStr = "%02d".format(now.minute)
 
@@ -331,29 +329,17 @@ private fun DigitalFace(
     }
 
     Column(horizontalAlignment = st.align) {
-        if (st.stacked) {
-            Text(hourStr, style = timeStyle)
-            Row {
-                Text(
-                    buildAnnotatedString { withStyle(minuteSpan) { append(minStr) } },
-                    style = timeStyle,
-                    modifier = Modifier.alignByBaseline(),
-                )
-                Extras()
-            }
-        } else {
-            Row {
-                Text(
-                    buildAnnotatedString {
-                        append(hourStr)
-                        withStyle(SpanStyle(color = c.copy(alpha = c.alpha * colonA))) { append(":") }
-                        withStyle(minuteSpan) { append(minStr) }
-                    },
-                    style = timeStyle,
-                    modifier = Modifier.alignByBaseline(),
-                )
-                Extras()
-            }
+        Row {
+            Text(
+                buildAnnotatedString {
+                    append(hourStr)
+                    withStyle(SpanStyle(color = c.copy(alpha = c.alpha * colonA))) { append(":") }
+                    withStyle(minuteSpan) { append(minStr) }
+                },
+                style = timeStyle,
+                modifier = Modifier.alignByBaseline(),
+            )
+            Extras()
         }
         if (s.showDate) {
             val date = now.format(DATE_FMT).let { if (st.dateUpper) it.uppercase(Locale.GERMAN) else it }
